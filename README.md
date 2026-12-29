@@ -4,20 +4,24 @@
 
 **Minimal Kotlin/Android JNI bridge packaging a [Blood](https://github.com/anomalyco/blood) `cdylib` (`libblood_jni.so`) as a Gradle Android library module (`.aar` layout).**
 
-[![CI](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml/badge.svg)](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml) [![Awesome Blood Verified](https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-jni-android.svg)](https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-jni-android) [![Release](https://img.shields.io/github/v/release/AkashPriyadarshii/blood-jni-android?include_prereleases&style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![GitHub Downloads](https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases)
+[![CI](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml/badge.svg)](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml) [![Awesome Blood Verified](https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-jni-android.svg)](https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-jni-android) [![Release](https://img.shields.io/github/v/release/AkashPriyadarshii/blood-jni-android?include_prereleases&style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![GitHub Downloads](https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![Stars](https://img.shields.io/github/stars/AkashPriyadarshii/blood-jni-android?style=flat-square&label=stars)](https://github.com/AkashPriyadarshii/blood-jni-android/stargazers)
 ![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-8B0000?style=flat-square)
 ![Android arm64-v8a](https://img.shields.io/badge/Android-arm64--v8a%20(API%2028%2B)-3DDC84?style=flat-square)
 ![16 KB ELF](https://img.shields.io/badge/ELF%20LOAD-%E2%89%A5%2016%20KB-0969DA?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
+[Architecture](#architecture) · [Artifacts](#prebuilt-release-artifacts) · [Build](#building-locally) · [Benchmarks](#host-c-abi-benchmarks-linux-aarch64) · [Automation](#automation) · [Limits](#limits-and-non-goals) · [Ecosystem](#ecosystem)
+
 </div>
 
+> [!WARNING]
 > **Pre-alpha & platform constraint:** **`arm64-v8a` only (`aarch64-unknown-linux-android28`), `minSdk = 28`.**
 > Blood `v0.0.26` does **not** support `armeabi-v7a`, `x86_64`, `x86`, or `--emit staticlib` on Android.
 > Emulators running `x86_64` system images are **not** supported by this library.
 >
-> **Verified locally (Linux `aarch64` host ABI):** `blood check` (`ok`), `blood lint` (`0` findings), `libblood_jni.so` (`0x10000` / 64 KB `LOAD` alignment), CMake `libblood_jni_bridge.so` (`0x4000` / 16 KB `LOAD`, bare `DT_NEEDED: [libblood_jni.so]`), and live C ABI smoke test (`ver=1`, `fnv1a`, `upper`, `trap=9` → reset `0`). Android NDK cross-compile runs in CI; Gradle `.aar` and `realme GT 7` testing pending.
+> **Verified in CI & locally:** `ci.yml` builds both `libblood_jni.so` and `libblood_jni_bridge.so` on NDK `android-arm64` and passes the bare `DT_NEEDED: [libblood_jni.so]` and power-of-2 16 KB ELF `LOAD` alignment gates. Local Linux `aarch64` host ABI smoke test (`ver=1`, `fnv1a`, `upper`, `trap=9` → reset `0`) and host C-ABI benchmarks passed. Gradle `.aar` and `realme GT 7` testing pending.
 
+> [!NOTE]
 > **Non-affiliation:** Independent community reference project. Not affiliated with or endorsed by the Blood team (`anomalyco/blood`), Google/Android, or Realme.
 
 ---
@@ -159,6 +163,26 @@ clang -O2 -Wall -Wextra -Werror \
 
 `blood-lang` · `android` · `jni` · `arm64-v8a` · `kotlin` · `cmake` · `ndk` · `16kb-page-size` · `android-library` · `aar`
 
+## Automation
+
+- **Upstream Blood tracker ([`watch-blood.yml`](.github/workflows/watch-blood.yml)):** runs daily (`03:41 UTC`). On a new `anomalyco/blood` release, it cross-compiles `libblood_jni.so`, builds `libblood_jni_bridge.so` with NDK CMake, and runs the bare `DT_NEEDED` + power-of-2 16 KB ELF gate. On pass, it updates [`TESTED_BLOOD_VERSION`](TESTED_BLOOD_VERSION), this badge, and `setup-blood` pins, and closes any prior failure issue for that tag. On fail, it keeps the pin and opens/updates one deduped issue.
+- **Artifact releases ([`release.yml`](.github/workflows/release.yml)):** pushing a `v*.*.*` tag (or dispatching `workflow_dispatch`) attaches `libblood_jni.so`, `libblood_jni_bridge.so`, `blood_jni.h`, and `SHA256SUMS.txt`.
+- **Dependency updates ([`dependabot.yml`](.github/dependabot.yml)):** weekly PRs for pinned GitHub Actions and Gradle.
+
+## Limits and Non-Goals
+
+- **`arm64-v8a` only (API 28+):** no `armeabi-v7a`, `x86_64`, `x86`, or `--emit staticlib`.
+- **No Maven Central AAR yet:** GPG signing, `javadocJar`, Gradle wrapper, and `realme GT 7` verification are pending.
+- **Host benchmarks exclude JNI:** real Android JNI crossing overhead is still TBD.
+
+## Ecosystem
+
+- [`awesome-blood`](https://github.com/AkashPriyadarshii/awesome-blood): live `blood check` CI compatibility matrix and SVG badges ([site](https://awesome-blood.pages.dev/))
+- [`setup-blood`](https://github.com/AkashPriyadarshii/setup-blood): 4-OS SHA-256-verified Blood GitHub Action ([Marketplace](https://github.com/marketplace/actions/setup-blood-verified))
+- [`blood-croniter`](https://github.com/AkashPriyadarshii/blood-croniter): cron expression engine in Blood (`9.4 KB` WASM, `17.07x` faster than Python `croniter`)
+- [`blood-rrule`](https://github.com/AkashPriyadarshii/blood-rrule): zero-dependency RFC 5545 `RRULE` engine in Blood (`23 KB` WASM)
+- [`tdlib-android`](https://github.com/AkashPriyadarshii/tdlib-android): precompiled TDLib AARs for Android (4 ABIs, Maven Central)
+
 ## Contributing & governance
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)
@@ -166,6 +190,21 @@ clang -O2 -Wall -Wextra -Werror \
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - [NOTICE.md](NOTICE.md)
 - [CHANGELOG.md](CHANGELOG.md)
+
+## Star History
+
+<a href="https://star-history.com/#AkashPriyadarshii/blood-jni-android&Date">
+  <img src="https://api.star-history.com/svg?repos=AkashPriyadarshii/blood-jni-android&type=Date" alt="Star History Chart" width="100%" />
+</a>
+
+## Author & Support
+
+**Akash Priyadarshi**, Patna, Bihar, India · [Portfolio](https://akashpriyadarshi.is-a.dev) · [GitHub](https://github.com/AkashPriyadarshii) · [LinkedIn](https://linkedin.com/in/akashpriyadarshii) · [X](https://x.com/AkashPdarshii)
+
+<p>
+  <a href="https://github.com/sponsors/AkashPriyadarshii"><img alt="GitHub Sponsors" src="https://img.shields.io/badge/GitHub%20Sponsors-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white" /></a>
+  <a href="https://buymeacoffee.com/AkashPriyadarshi"><img alt="Buy Me a Coffee" src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat-square&logo=buy-me-a-coffee&logoColor=black" /></a>
+</p>
 
 ## License
 
