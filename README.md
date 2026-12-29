@@ -115,7 +115,7 @@ Measured on `2026-12-29` (`aarch64`, kernel `6.1.172-android14-11-o-gf87ad508a2f
 | `fnv1a_64` (64 KB) | `114766.923` | `100453.807` | `571.04` | `652.40` | `1.142x` |
 | `ascii_upper_count` (1 KB) | `760.748` | `557.128` | `1346.04` | `1838.00` | `1.365x` |
 | `ascii_upper_count` (64 KB) | `48201.692` | `35735.961` | `1359.62` | `1833.89` | `1.349x` |
-| `saturating_add_i64` (scalar) | `18.051` | `1.588` | — | — | `11.370x` |
+| `saturating_add_i64` (scalar) | `18.051` | `1.588` | n/a | n/a | `11.370x` |
 
 Notes:
 - Throughput uses SI megabytes per second (`10^6 bytes/s`). Ratio `< 1.0x` would be faster for Blood; `> 1.0x` is slower than C `-O2`.

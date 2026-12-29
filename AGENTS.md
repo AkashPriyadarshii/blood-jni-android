@@ -1,4 +1,4 @@
-# AGENTS.md — blood-jni-android
+# AGENTS.md: blood-jni-android
 
 - **Repo:** Reference Android JNI bridge (`arm64-v8a` only, API 28+) wrapping a Blood `cdylib` (`android-arm64`).
 - **Owner:** Akash Priyadarshi (`AkashPriyadarshii <272530059+AkashPriyadarshii@users.noreply.github.com>`).
