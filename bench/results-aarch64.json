@@ -1,0 +1,149 @@
+{
+  "date_utc": "2026-12-29T03:46:36Z",
+  "host": {
+    "arch": "aarch64",
+    "kernel": "Linux 6.1.172-android14-11-o-gf87ad508a2ff",
+    "environment": "Linux aarch64 host (not Android JNI; realme GT 7 TBD)"
+  },
+  "toolchain": {
+    "blood_version": "blood 0.0.26 (#be87d287, store vintage #33f2e756)",
+    "blood_build_cmd": "BLOOD_JOBS=1 BLOOD_CPU=generic blood build blood_jni --release --emit cdylib --emit-header /tmp/blood-jni-bench/blood_jni.h -o /tmp/blood-jni-bench/libblood_jni.so",
+    "clang_version": "clang version 23.1.7",
+    "c_flags": "-O2 -Wall -Wextra -Werror"
+  },
+  "artifacts": {
+    "libblood_jni_so_bytes": 82608
+  },
+  "notes": [
+    "Host Linux aarch64 C-ABI microbenchmark only; excludes JNI crossing overhead and realme GT 7 Android runtime numbers (TBD).",
+    "c_ref_* functions are local static __attribute__((noinline)) C -O2 implementations; blood_jni_* cross the libblood_jni.so shared-library boundary (includes Blood cdylib entry/trap-record overhead).",
+    "Throughput uses SI megabytes per second (10^6 bytes/s). Ratio is blood_ns_per_op / c_ns_per_op (lower is faster for Blood)."
+  ],
+  "checksums_match": true,
+  "trap_code": 0,
+  "passes": 3,
+  "clock": "CLOCK_MONOTONIC",
+  "throughput_unit": "MB/s (10^6 bytes/s)",
+  "benchmarks": [
+    {
+      "name": "fnv1a_64 (1 KB)",
+      "buffer_bytes": 1024,
+      "warmup_ops": 10000,
+      "iters_per_pass": 100000,
+      "checksum_hex": "0x7bc14114f37aee94",
+      "blood_passes_ns": [
+        139376847,
+        173926154,
+        173347616
+      ],
+      "c_passes_ns": [
+        138004615,
+        146502770,
+        146480077
+      ],
+      "blood_median_ns": 173347616,
+      "c_median_ns": 146480077,
+      "blood_ns_per_op": 1733.476,
+      "c_ns_per_op": 1464.801,
+      "blood_mb_per_s": 590.72,
+      "c_mb_per_s": 699.07,
+      "ratio_blood_over_c": 1.183
+    },
+    {
+      "name": "fnv1a_64 (64 KB)",
+      "buffer_bytes": 65536,
+      "warmup_ops": 200,
+      "iters_per_pass": 2000,
+      "checksum_hex": "0x1365c32a1cc61c0a",
+      "blood_passes_ns": [
+        224314231,
+        229533846,
+        235696077
+      ],
+      "c_passes_ns": [
+        191694692,
+        201145538,
+        200907615
+      ],
+      "blood_median_ns": 229533846,
+      "c_median_ns": 200907615,
+      "blood_ns_per_op": 114766.923,
+      "c_ns_per_op": 100453.807,
+      "blood_mb_per_s": 571.04,
+      "c_mb_per_s": 652.4,
+      "ratio_blood_over_c": 1.142
+    },
+    {
+      "name": "ascii_upper_count (1 KB)",
+      "buffer_bytes": 1024,
+      "warmup_ops": 10000,
+      "iters_per_pass": 100000,
+      "checksum_hex": "0x0000000000000073",
+      "blood_passes_ns": [
+        76125308,
+        76074769,
+        75948000
+      ],
+      "c_passes_ns": [
+        55712846,
+        55781000,
+        55184846
+      ],
+      "blood_median_ns": 76074769,
+      "c_median_ns": 55712846,
+      "blood_ns_per_op": 760.748,
+      "c_ns_per_op": 557.128,
+      "blood_mb_per_s": 1346.04,
+      "c_mb_per_s": 1838,
+      "ratio_blood_over_c": 1.365
+    },
+    {
+      "name": "ascii_upper_count (64 KB)",
+      "buffer_bytes": 65536,
+      "warmup_ops": 200,
+      "iters_per_pass": 2000,
+      "checksum_hex": "0x0000000000001a12",
+      "blood_passes_ns": [
+        96065308,
+        96403384,
+        97898385
+      ],
+      "c_passes_ns": [
+        71969231,
+        71471923,
+        71103769
+      ],
+      "blood_median_ns": 96403384,
+      "c_median_ns": 71471923,
+      "blood_ns_per_op": 48201.692,
+      "c_ns_per_op": 35735.961,
+      "blood_mb_per_s": 1359.62,
+      "c_mb_per_s": 1833.89,
+      "ratio_blood_over_c": 1.349
+    },
+    {
+      "name": "saturating_add_i64 (scalar)",
+      "buffer_bytes": null,
+      "warmup_ops": 1000000,
+      "iters_per_pass": 10000000,
+      "checksum_hex": "0xa052707bb41fd45d",
+      "blood_passes_ns": [
+        176201769,
+        180513538,
+        181086769
+      ],
+      "c_passes_ns": [
+        15696077,
+        16571154,
+        15876923
+      ],
+      "blood_median_ns": 180513538,
+      "c_median_ns": 15876923,
+      "blood_ns_per_op": 18.051,
+      "c_ns_per_op": 1.588,
+      "blood_mb_per_s": null,
+      "c_mb_per_s": null,
+      "ratio_blood_over_c": 11.37
+    }
+  ]
+}

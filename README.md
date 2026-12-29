@@ -52,6 +52,8 @@ Kotlin / Jetpack Compose app
 | `android/lib/build.gradle.kts` | Android library module (`minSdk = 28`, `abiFilters += "arm64-v8a"`, Maven Central POM metadata) |
 | `android/lib/src/main/kotlin/dev/akashpriyadarshi/bloodjni/BloodBridge.kt` | Kotlin wrapper object |
 | `scripts/build-arm64.sh` | Cross-compile helper invoking `blood build` with a hard `readelf` 16 KB alignment gate |
+| `bench/bench_abi.c` | Reproducible Linux `aarch64` host C-ABI benchmark harness comparing `libblood_jni.so` vs C `-O2` |
+| `bench/results-aarch64.json` | Raw 3-pass median host C-ABI benchmark JSON (excludes JNI and Android device overhead) |
 | `.github/workflows/ci.yml` | SHA-pinned CI using `AkashPriyadarshii/setup-blood` (`0.0.26`) + Android NDK CMake build + `readelf` gate |
 
 ## Building locally
@@ -86,6 +88,38 @@ cd android && gradle :lib:assembleRelease
 - `scripts/build-arm64.sh` exports `LDFLAGS="-Wl,-z,max-page-size=16384"` (NDK r28+ defaults to 16 KB alignment) and enforces a **hard `readelf -lW` gate**: it fails non-zero if there are zero `LOAD` segments or any `LOAD` segment alignment is `< 16384` bytes (`0x4000`, `0x10000`, `0x20000`, etc. pass).
 - `android/lib/build.gradle.kts` sets `packaging.jniLibs.useLegacyPackaging = false` so uncompressed page-aligned `.so` libraries load directly from the APK.
 
+## Host C-ABI Benchmarks (Linux `aarch64`)
+
+> **Scope caveat:** These numbers measure the **Linux `aarch64` host C-ABI only** (`libblood_jni.so` vs local C `-O2`). They do **not** include JNI crossing overhead (`GetByteArrayElements` / `ReleaseByteArrayElements`, `blood_last_trap_code()`) or `realme GT 7` Android runtime numbers (**TBD**).
+
+Measured on `2026-12-29` (`aarch64`, kernel `6.1.172-android14-11-o-gf87ad508a2ff`), `blood 0.0.26 (#be87d287, store vintage #33f2e756)` (`BLOOD_JOBS=1 BLOOD_CPU=generic`, `libblood_jni.so` = `82,608` bytes), `clang version 23.1.7` (`-O2 -Wall -Wextra -Werror`), warmup + median of 3 passes via `clock_gettime(CLOCK_MONOTONIC)`. Both implementations matched checksums on empty, 1 KB, 64 KB, and 64 scalar pairs with `blood_last_trap_code() == 0`. Raw per-pass data: [`bench/results-aarch64.json`](bench/results-aarch64.json).
+
+| Benchmark | Blood `ns/op` | C `-O2` `ns/op` | Blood `MB/s` | C `-O2` `MB/s` | Ratio (`Blood / C`) |
+|---|---:|---:|---:|---:|---:|
+| `fnv1a_64` (1 KB) | `1733.476` | `1464.801` | `590.72` | `699.07` | `1.183x` |
+| `fnv1a_64` (64 KB) | `114766.923` | `100453.807` | `571.04` | `652.40` | `1.142x` |
+| `ascii_upper_count` (1 KB) | `760.748` | `557.128` | `1346.04` | `1838.00` | `1.365x` |
+| `ascii_upper_count` (64 KB) | `48201.692` | `35735.961` | `1359.62` | `1833.89` | `1.349x` |
+| `saturating_add_i64` (scalar) | `18.051` | `1.588` | — | — | `11.370x` |
+
+Notes:
+- Throughput uses SI megabytes per second (`10^6 bytes/s`). Ratio `< 1.0x` would be faster for Blood; `> 1.0x` is slower than C `-O2`.
+- `c_ref_*` functions are local `static __attribute__((noinline))` C `-O2` functions; `blood_jni_*` cross the `libblood_jni.so` shared-library boundary, so the `saturating_add_i64` scalar row (`+16.5 ns` delta) reflects Blood's cdylib entry and trap-record overhead. The byte-loop benchmarks amortize that fixed per-call cost.
+
+Reproduce:
+
+```bash
+mkdir -p /tmp/blood-jni-bench
+(cd blood && BLOOD_JOBS=1 BLOOD_CPU=generic blood build blood_jni \
+  --release --emit cdylib --emit-header /tmp/blood-jni-bench/blood_jni.h \
+  -o /tmp/blood-jni-bench/libblood_jni.so)
+clang -O2 -Wall -Wextra -Werror \
+  -I/tmp/blood-jni-bench -L/tmp/blood-jni-bench \
+  -l:libblood_jni.so -Wl,-rpath,/tmp/blood-jni-bench \
+  bench/bench_abi.c -o /tmp/blood-jni-bench/bench_abi
+/tmp/blood-jni-bench/bench_abi
+```
+
 ## Verification status
 
 | Check | Status |
@@ -97,7 +131,8 @@ cd android && gradle :lib:assembleRelease
 | Blood `android-arm64` cross-compile (`libblood_jni.so`) | **CI configured (not yet pushed/run)** |
 | Android NDK CMake build (`libblood_jni_bridge.so`) | **CI configured (not yet pushed/run)** |
 | Gradle `.aar` build (`:lib:assembleRelease`) | Not yet configured in CI |
-| Benchmarks & real-device smoke test (`realme GT 7`, arm64-v8a, API 35+) | **TBD (not yet measured)** |
+| Host C-ABI benchmarks (Linux `aarch64`, `libblood_jni.so` vs C `-O2`, no JNI) | Verified locally ([`bench/results-aarch64.json`](bench/results-aarch64.json)) |
+| Android JNI benchmarks & real-device smoke test (`realme GT 7`, arm64-v8a, API 35+) | **TBD (not yet measured)** |
 
 ## `realme GT 7` verification roadmap
 
