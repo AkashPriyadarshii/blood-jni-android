@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach artifacts to (e.g. v0.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-android-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Setup Blood v0.0.26
+        uses: AkashPriyadarshii/setup-blood@09ba19e4dc30781f131f4a7201eb8b51a6a42633 # v0.1.1
+        with:
+          version: '0.0.26'
+          cache: 'true'
+
+      - name: Configure Android NDK
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_NDK_HOME:-}" && -d "${ANDROID_NDK_HOME}" ]]; then
+            NDK_DIR="${ANDROID_NDK_HOME}"
+          elif [[ -n "${ANDROID_NDK_LATEST_HOME:-}" && -d "${ANDROID_NDK_LATEST_HOME}" ]]; then
+            NDK_DIR="${ANDROID_NDK_LATEST_HOME}"
+          else
+            echo "error: no preinstalled Android NDK found on runner" >&2
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "${GITHUB_ENV}"
+
+      - name: Cross-compile libblood_jni.so (arm64-v8a, API 28+)
+        run: bash scripts/build-arm64.sh
+
+      - name: Build JNI bridge shim with Android NDK CMake
+        run: |
+          set -euo pipefail
+          cmake -S android/jni -B build/jni-arm64 \
+            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DANDROID_STL=none \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/jni-arm64 --config Release
+
+      - name: Verify bare DT_NEEDED and 16 KB ELF LOAD alignment
+        run: |
+          set -euo pipefail
+          BLOOD_SO="android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so"
+          BRIDGE_SO="build/jni-arm64/libblood_jni_bridge.so"
+          NEEDED_OUT="$(readelf -d "${BRIDGE_SO}" | grep '(NEEDED)' || true)"
+          printf '%s\n' "${NEEDED_OUT}" | grep -qF '[libblood_jni.so]'
+          if printf '%s\n' "${NEEDED_OUT}" | grep -qE '\[.*/libblood_jni\.so\]'; then
+            echo "error: DT_NEEDED contains path prefix" >&2
+            exit 1
+          fi
+          for SO in "${BLOOD_SO}" "${BRIDGE_SO}"; do
+            readelf -lW "${SO}" | awk '
+              function hex_to_dec(s,    i, c, v, n) {
+                if (s !~ /^0[xX][0-9a-fA-F]+$/) return -1
+                sub(/^0[xX]/, "", s)
+                n = 0
+                for (i = 1; i <= length(s); i++) {
+                  c = tolower(substr(s, i, 1))
+                  v = index("0123456789abcdef", c) - 1
+                  if (v < 0) return -1
+                  n = n * 16 + v
+                }
+                return n
+              }
+              $1 == "LOAD" {
+                count++
+                a = hex_to_dec($NF)
+                p = 1
+                while (p > 0 && p < a) p = p * 2
+                if (a < 16384 || p != a) {
+                  print "error: bad LOAD align " $NF > "/dev/stderr"
+                  bad = 1
+                }
+              }
+              END { if (count == 0 || bad) exit 1 }
+            '
+          done
+
+      - name: Stage release artifacts and generate SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          mkdir -p dist-release
+          cp android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so dist-release/
+          cp build/jni-arm64/libblood_jni_bridge.so dist-release/
+          cp dist/include/blood_jni.h dist-release/
+          (cd dist-release && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-android-arm64
+          if-no-files-found: error
+          path: dist-release/*
+          retention-days: 3
+
+  publish:
+    needs: build-android-arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "${TAG}" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "error: invalid semver tag '${TAG}'" >&2; exit 1 ;;
+          esac
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              release-assets/* \
+              --clobber
+          else
+            flag="--latest"
+            case "${TAG}" in
+              v0.*|*-*) flag="--prerelease" ;;
+            esac
+            gh release create "${TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "${TAG} — blood-jni-android (arm64-v8a)" \
+              --generate-notes \
+              "${flag}" \
+              release-assets/*
+          fi

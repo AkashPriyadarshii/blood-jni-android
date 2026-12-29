@@ -4,11 +4,11 @@
 
 **Minimal Kotlin/Android JNI bridge packaging a [Blood](https://github.com/anomalyco/blood) `cdylib` (`libblood_jni.so`) as a Gradle Android library module (`.aar` layout).**
 
+[![CI](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml/badge.svg)](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml) [![Awesome Blood Verified](https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-jni-android.svg)](https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-jni-android) [![Release](https://img.shields.io/github/v/release/AkashPriyadarshii/blood-jni-android?include_prereleases&style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![GitHub Downloads](https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases)
 ![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-8B0000?style=flat-square)
 ![Android arm64-v8a](https://img.shields.io/badge/Android-arm64--v8a%20(API%2028%2B)-3DDC84?style=flat-square)
 ![16 KB ELF](https://img.shields.io/badge/ELF%20LOAD-%E2%89%A5%2016%20KB-0969DA?style=flat-square)
-![Benchmarks: TBD](https://img.shields.io/badge/Benchmarks-TBD%20(realme%20GT%207)-6E7781?style=flat-square)
-![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 </div>
 
@@ -55,6 +55,17 @@ Kotlin / Jetpack Compose app
 | `bench/bench_abi.c` | Reproducible Linux `aarch64` host C-ABI benchmark harness comparing `libblood_jni.so` vs C `-O2` |
 | `bench/results-aarch64.json` | Raw 3-pass median host C-ABI benchmark JSON (excludes JNI and Android device overhead) |
 | `.github/workflows/ci.yml` | SHA-pinned CI using `AkashPriyadarshii/setup-blood` (`0.0.26`) + Android NDK CMake build + `readelf` gate |
+
+## Prebuilt Release Artifacts
+
+Every tagged `v*.*.*` release builds and attaches verified `arm64-v8a` binaries via [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+- `libblood_jni.so` (Blood `v0.0.26` `android-arm64` `cdylib`, `>= 16 KB` ELF `LOAD` alignment)
+- `libblood_jni_bridge.so` (NDK C JNI shim, bare `DT_NEEDED: [libblood_jni.so]`, `>= 16 KB` ELF `LOAD` alignment)
+- `blood_jni.h` (generated C header exposing `blood_last_trap_code()`)
+- `SHA256SUMS.txt`
+
+Download from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-jni-android/releases). Maven Central publishing (`dev.akashpriyadarshi:blood-jni-android`) is **not live yet**: GPG signing, `javadocJar`, and `realme GT 7` verification are required before publishing the `.aar`.
 
 ## Building locally
 
@@ -128,8 +139,9 @@ clang -O2 -Wall -Wextra -Werror \
 | Workflow lint (`actionlint .github/workflows/ci.yml`) | Verified locally |
 | `readelf -lW` awk hard gate (empty / `0x1000` fail; `0x4000` / `0x20000` pass) | Verified locally |
 | `blood_jni_bridge.c` C syntax (`clang -fsyntax-only -Wall -Wextra -Werror` w/ stub headers) | Verified locally |
-| Blood `android-arm64` cross-compile (`libblood_jni.so`) | **CI configured (not yet pushed/run)** |
-| Android NDK CMake build (`libblood_jni_bridge.so`) | **CI configured (not yet pushed/run)** |
+| Blood `android-arm64` cross-compile (`libblood_jni.so`) | **Verified in CI** (`ci.yml`) |
+| Android NDK CMake build (`libblood_jni_bridge.so`) | **Verified in CI** (`ci.yml`) |
+| Automated release artifacts (`libblood_jni.so`, `libblood_jni_bridge.so`, `blood_jni.h`, `SHA256SUMS.txt`) | **Configured** (`release.yml`, not yet pushed/run) |
 | Gradle `.aar` build (`:lib:assembleRelease`) | Not yet configured in CI |
 | Host C-ABI benchmarks (Linux `aarch64`, `libblood_jni.so` vs C `-O2`, no JNI) | Verified locally ([`bench/results-aarch64.json`](bench/results-aarch64.json)) |
 | Android JNI benchmarks & real-device smoke test (`realme GT 7`, arm64-v8a, API 35+) | **TBD (not yet measured)** |
