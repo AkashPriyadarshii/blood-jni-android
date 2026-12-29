@@ -13,6 +13,10 @@ set(BLOOD_JNI_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../dist/include"
 add_library(blood_jni SHARED IMPORTED)
 set_target_properties(blood_jni PROPERTIES
     IMPORTED_LOCATION "${BLOOD_JNI_LIB_DIR}/libblood_jni.so"
+    # Fallback when libblood_jni.so is emitted without DT_SONAME.
+    # CMake then links via -l:libblood_jni.so / full path instead of recording
+    # a bare soname mismatch; verify actual DT_SONAME with `readelf -d`.
+    IMPORTED_NO_SONAME TRUE
 )
 
 add_library(blood_jni_bridge SHARED
@@ -35,6 +39,8 @@ target_link_options(blood_jni_bridge PRIVATE
     -Wl,-z,max-page-size=16384
 )
 
+# Links against imported blood_jni (-lblood_jni / IMPORTED_NO_SONAME fallback).
+# Ensure DT_SONAME and DT_NEEDED match when packaging inside an .aar / APK.
 target_link_libraries(blood_jni_bridge PRIVATE
     blood_jni
 )

@@ -1,3 +1,4 @@
-package blood_jni "0.1.0"
-
-module lib "src/lib.blood"
+Package {
+    name: "blood_jni"
+    ffi: Ffi { symbols: ["blood_jni_*"] }
+}

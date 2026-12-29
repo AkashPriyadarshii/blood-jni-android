@@ -96,3 +96,6 @@ publishing {
         }
     }
 }
+
+// Note: Maven Central signing (GPG plugin) and javadocJar generation are
+// intentionally deferred until the first verified release publish.

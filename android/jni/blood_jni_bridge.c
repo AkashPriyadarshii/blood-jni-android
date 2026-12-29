@@ -5,6 +5,14 @@
 
 #include "blood_jni.h"
 
+/*
+ * Check the Blood runtime's last trap code immediately after every C-ABI call.
+ * Semantics:
+ * - `blood_last_trap_code()` returns 0 when the preceding call succeeded
+ *   without trapping, and a non-zero runtime trap code otherwise.
+ * - Traps are translated into `java/lang/RuntimeException` before returning
+ *   across the JNI boundary so callers never observe partially computed state.
+ */
 static int throw_on_blood_trap(JNIEnv *env, const char *fn_name) {
     int32_t trap = blood_last_trap_code();
     if (trap == 0) {
@@ -90,6 +98,7 @@ Java_dev_akashpriyadarshi_bloodjni_BloodBridge_nativeFnv1a64(
         if (throw_on_blood_trap(env, "blood_jni_fnv1a_64")) {
             return 0;
         }
+        /* Explicit two's-complement bit-preserving cast from uint64_t to signed jlong. */
         return (jlong)empty_hash;
     }
 
@@ -104,6 +113,7 @@ Java_dev_akashpriyadarshi_bloodjni_BloodBridge_nativeFnv1a64(
     if (throw_on_blood_trap(env, "blood_jni_fnv1a_64")) {
         return 0;
     }
+    /* Explicit two's-complement bit-preserving cast from uint64_t to signed jlong. */
     return (jlong)hash;
 }
 
@@ -128,7 +138,11 @@ Java_dev_akashpriyadarshi_bloodjni_BloodBridge_nativeAsciiUpperCount(
         return 0;
     }
     if (len == 0) {
-        return 0;
+        size_t empty_count = blood_jni_ascii_upper_count(NULL, 0);
+        if (throw_on_blood_trap(env, "blood_jni_ascii_upper_count")) {
+            return 0;
+        }
+        return (jint)empty_count;
     }
 
     jbyte *bytes = (*env)->GetByteArrayElements(env, input, NULL);

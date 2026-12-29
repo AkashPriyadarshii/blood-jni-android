@@ -11,5 +11,5 @@
   - `bash -n scripts/build-arm64.sh`
   - `actionlint .github/workflows/ci.yml`
   - With Blood + Android NDK installed: `./scripts/build-arm64.sh`
-  - With Gradle + Android SDK/NDK installed: `cd android && ./gradlew :lib:assembleRelease`
+  - With Gradle + Android SDK/NDK installed: `cd android && gradle :lib:assembleRelease`
 - **Style:** Minimal diffs, no speculative abstractions, no `TODO` stubs, never commit build outputs (`*.so`, `*.aar`, `*.h` generated artifacts).

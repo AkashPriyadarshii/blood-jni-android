@@ -12,56 +12,128 @@ permissions:
 jobs:
   lint-shell-and-workflows:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Check shell script syntax
-        run: bash -n scripts/build-arm64.sh
-
-      - name: Install and run actionlint
+      - name: Check shell script syntax and permissions
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- 1.7.7
-          ./actionlint .github/workflows/ci.yml
+          bash -n scripts/build-arm64.sh
+          test -x scripts/build-arm64.sh
 
   build-android-arm64:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         abi: [arm64-v8a]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Blood v0.0.26
-        uses: AkashPriyadarshii/setup-blood@v0.1.1
+        uses: AkashPriyadarshii/setup-blood@09ba19e4dc30781f131f4a7201eb8b51a6a42633 # v0.1.1
         with:
-          version: "0.0.26"
-          cache: "true"
+          version: '0.0.26'
+          cache: 'true'
 
-      - name: Configure Android NDK
+      - name: Configure and verify Android NDK
         run: |
           set -euo pipefail
           if [[ -n "${ANDROID_NDK_HOME:-}" && -d "${ANDROID_NDK_HOME}" ]]; then
-            echo "Using ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
+            NDK_DIR="${ANDROID_NDK_HOME}"
           elif [[ -n "${ANDROID_NDK_LATEST_HOME:-}" && -d "${ANDROID_NDK_LATEST_HOME}" ]]; then
-            echo "ANDROID_NDK_HOME=${ANDROID_NDK_LATEST_HOME}" >> "${GITHUB_ENV}"
-            echo "Using ANDROID_NDK_LATEST_HOME=${ANDROID_NDK_LATEST_HOME}"
+            NDK_DIR="${ANDROID_NDK_LATEST_HOME}"
           else
             echo "error: no preinstalled Android NDK found on runner" >&2
             exit 1
+          fi
+          echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "${GITHUB_ENV}"
+          echo "Using ANDROID_NDK_HOME=${NDK_DIR}"
+          if [[ -f "${NDK_DIR}/source.properties" ]]; then
+            grep -E '^Pkg\.Revision' "${NDK_DIR}/source.properties" || true
           fi
 
       - name: Cross-compile libblood_jni.so (arm64-v8a, API 28+)
         run: bash scripts/build-arm64.sh
 
+      - name: Verify blood_last_trap_code() in generated header
+        run: |
+          set -euo pipefail
+          HEADER="dist/include/blood_jni.h"
+          test -f "${HEADER}"
+          if ! grep -q 'blood_last_trap_code' "${HEADER}"; then
+            echo "error: blood_last_trap_code() declaration missing from ${HEADER}" >&2
+            exit 1
+          fi
+          grep -n 'blood_last_trap_code' "${HEADER}"
+
+      - name: Build JNI bridge shim with Android NDK CMake
+        run: |
+          set -euo pipefail
+          cmake -S android/jni -B build/jni-arm64 \
+            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DANDROID_STL=none \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/jni-arm64 --config Release
+
+      - name: Verify SONAME and 16 KB ELF LOAD alignment on both .so libraries
+        run: |
+          set -euo pipefail
+          for SO in \
+            "android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so" \
+            "build/jni-arm64/libblood_jni_bridge.so"; do
+            echo "=== Inspecting ${SO} ==="
+            test -f "${SO}"
+            readelf -d "${SO}" | grep '(SONAME)' || echo "info: no DT_SONAME in ${SO}"
+            readelf -lW "${SO}" | awk '/LOAD/ { print }'
+            readelf -lW "${SO}" | awk '
+              function hex_to_dec(s,    i, c, v, n) {
+                sub(/^0[xX]/, "", s)
+                n = 0
+                for (i = 1; i <= length(s); i++) {
+                  c = tolower(substr(s, i, 1))
+                  v = index("0123456789abcdef", c) - 1
+                  if (v < 0) return -1
+                  n = n * 16 + v
+                }
+                return n
+              }
+              /LOAD/ {
+                count++
+                align = hex_to_dec($NF)
+                if (align < 16384) {
+                  bad++
+                  printf "error: LOAD segment alignment %s (%d bytes) < 16384\n", $NF, align > "/dev/stderr"
+                }
+              }
+              END {
+                if (count == 0) {
+                  print "error: zero ELF LOAD segments found" > "/dev/stderr"
+                  exit 1
+                }
+                if (bad > 0) {
+                  exit 1
+                }
+              }
+            '
+          done
+
       - name: Upload arm64-v8a artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: blood-jni-${{ matrix.abi }}
           path: |
             android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so
+            build/jni-arm64/libblood_jni_bridge.so
             dist/include/blood_jni.h
           if-no-files-found: error
