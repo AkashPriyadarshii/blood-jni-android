@@ -86,18 +86,31 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build/jni-arm64 --config Release
 
-      - name: Verify SONAME and 16 KB ELF LOAD alignment on both .so libraries
+      - name: Verify SONAME, bare DT_NEEDED, and 16 KB ELF LOAD alignment on both .so libraries
         run: |
           set -euo pipefail
+          BRIDGE_SO="build/jni-arm64/libblood_jni_bridge.so"
+          test -f "${BRIDGE_SO}"
+          NEEDED_OUT="$(readelf -d "${BRIDGE_SO}" | grep '(NEEDED)' || true)"
+          echo "${NEEDED_OUT}"
+          if ! printf '%s\n' "${NEEDED_OUT}" | grep -qF '[libblood_jni.so]'; then
+            echo "error: ${BRIDGE_SO} DT_NEEDED missing bare [libblood_jni.so]" >&2
+            exit 1
+          fi
+          if printf '%s\n' "${NEEDED_OUT}" | grep -qE '\[.*/libblood_jni\.so\]'; then
+            echo "error: ${BRIDGE_SO} DT_NEEDED contains an absolute/relative path to libblood_jni.so" >&2
+            exit 1
+          fi
           for SO in \
             "android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so" \
-            "build/jni-arm64/libblood_jni_bridge.so"; do
+            "${BRIDGE_SO}"; do
             echo "=== Inspecting ${SO} ==="
             test -f "${SO}"
             readelf -d "${SO}" | grep '(SONAME)' || echo "info: no DT_SONAME in ${SO}"
-            readelf -lW "${SO}" | awk '/LOAD/ { print }'
+            readelf -lW "${SO}" | awk '$1 == "LOAD" { print }'
             readelf -lW "${SO}" | awk '
               function hex_to_dec(s,    i, c, v, n) {
+                if (s !~ /^0[xX][0-9a-fA-F]+$/) return -1
                 sub(/^0[xX]/, "", s)
                 n = 0
                 for (i = 1; i <= length(s); i++) {
@@ -108,12 +121,17 @@ jobs:
                 }
                 return n
               }
-              /LOAD/ {
+              function is_pow2(x) {
+                if (x <= 0) return 0
+                while (x % 2 == 0) x = x / 2
+                return (x == 1)
+              }
+              $1 == "LOAD" {
                 count++
                 align = hex_to_dec($NF)
-                if (align < 16384) {
+                if (align < 16384 || !is_pow2(align)) {
                   bad++
-                  printf "error: LOAD segment alignment %s (%d bytes) < 16384\n", $NF, align > "/dev/stderr"
+                  printf "error: LOAD segment alignment %s (%d bytes) must be a power of 2 >= 16384\n", $NF, align > "/dev/stderr"
                 }
               }
               END {
@@ -129,7 +147,7 @@ jobs:
           done
 
       - name: Upload arm64-v8a artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blood-jni-${{ matrix.abi }}
           path: |
