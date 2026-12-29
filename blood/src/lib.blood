@@ -5,17 +5,17 @@ namespace blood_jni
 //   blood build blood_jni --release --target android-arm64 --emit cdylib --emit-header blood_jni.h -o libblood_jni.so
 //
 // Invariants:
-// - Exported functions accept only C-ABI primitives and raw pointers paired with lengths.
-// - Null pointers or zero lengths return deterministic sentinel/identity values without dereferencing.
+// - Exported functions accept only C-ABI primitives and `[u8]` slices (lowered to ptr + size_t).
+// - Null pointer with zero length `(NULL, 0)` is treated as an empty slice; `(NULL, n > 0)` traps.
 // - `let` bindings are mutable by default in Blood v0.0.26 (`let mut` is rejected).
 // - Per-byte scans use iterative `while` loops to avoid Android thread stack overflow on large inputs.
 
-const I64_MAX: i64 = 9223372036854775807;
-const I64_MIN: i64 = -9223372036854775807 - 1;
-const FNV1A_OFFSET_BASIS: u64 = 14695981039346656037;
-const FNV1A_PRIME: u64 = 1099511628211;
-const ASCII_UPPER_A: u8 = 65;
-const ASCII_UPPER_Z: u8 = 90;
+const I64_MAX: i64 = 9223372036854775807
+const I64_MIN: i64 = -9223372036854775807 - 1
+const FNV1A_OFFSET_BASIS: u64 = 14695981039346656037
+const FNV1A_PRIME: u64 = 1099511628211
+const ASCII_UPPER_A: u8 = 65
+const ASCII_UPPER_Z: u8 = 90
 
 @export("blood_jni_abi_version")
 pub fn blood_jni_abi_version() -> i32 {
@@ -34,35 +34,30 @@ pub fn blood_jni_saturating_add_i64(a: i64, b: i64) -> i64 {
 }
 
 @export("blood_jni_fnv1a_64")
-pub fn blood_jni_fnv1a_64(ptr: *const u8, len: usize) -> u64 {
-    if ptr.is_null() || len == 0 {
-        FNV1A_OFFSET_BASIS
-    } else {
-        let acc = FNV1A_OFFSET_BASIS;
-        let idx: usize = 0;
-        while idx < len {
-            let byte = unsafe { *ptr.add(idx) };
-            acc = (acc ^ (byte as u64)).wrapping_mul(FNV1A_PRIME);
-            idx = idx + 1;
-        }
-        acc
+@overflow(wrap)
+pub fn blood_jni_fnv1a_64(data: [u8]) -> u64 {
+    let acc: u64 = FNV1A_OFFSET_BASIS
+    let idx: u64 = 0
+    let len = data.len()
+    while idx < len {
+        let byte = data[idx]
+        acc = (acc ^ byte.to_u64()) * FNV1A_PRIME
+        idx = idx + 1
     }
+    acc
 }
 
 @export("blood_jni_ascii_upper_count")
-pub fn blood_jni_ascii_upper_count(ptr: *const u8, len: usize) -> usize {
-    if ptr.is_null() || len == 0 {
-        0
-    } else {
-        let count: usize = 0;
-        let idx: usize = 0;
-        while idx < len {
-            let byte = unsafe { *ptr.add(idx) };
-            if byte >= ASCII_UPPER_A && byte <= ASCII_UPPER_Z {
-                count = count + 1;
-            }
-            idx = idx + 1;
+pub fn blood_jni_ascii_upper_count(data: [u8]) -> u64 {
+    let count: u64 = 0
+    let idx: u64 = 0
+    let len = data.len()
+    while idx < len {
+        let byte = data[idx]
+        if byte >= ASCII_UPPER_A && byte <= ASCII_UPPER_Z {
+            count = count + 1
         }
-        count
+        idx = idx + 1
     }
+    count
 }

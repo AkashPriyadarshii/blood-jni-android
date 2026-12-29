@@ -138,7 +138,7 @@ Java_dev_akashpriyadarshi_bloodjni_BloodBridge_nativeAsciiUpperCount(
         return 0;
     }
     if (len == 0) {
-        size_t empty_count = blood_jni_ascii_upper_count(NULL, 0);
+        uint64_t empty_count = blood_jni_ascii_upper_count(NULL, 0);
         if (throw_on_blood_trap(env, "blood_jni_ascii_upper_count")) {
             return 0;
         }
@@ -150,7 +150,7 @@ Java_dev_akashpriyadarshi_bloodjni_BloodBridge_nativeAsciiUpperCount(
         return 0;
     }
 
-    size_t count = blood_jni_ascii_upper_count((const uint8_t *)bytes, (size_t)len);
+    uint64_t count = blood_jni_ascii_upper_count((const uint8_t *)bytes, (size_t)len);
     (*env)->ReleaseByteArrayElements(env, input, bytes, JNI_ABORT);
 
     if (throw_on_blood_trap(env, "blood_jni_ascii_upper_count")) {
