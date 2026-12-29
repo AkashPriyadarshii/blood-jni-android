@@ -15,6 +15,8 @@
 > **Pre-alpha & platform constraint:** **`arm64-v8a` only (`aarch64-unknown-linux-android28`), `minSdk = 28`.**
 > Blood `v0.0.26` does **not** support `armeabi-v7a`, `x86_64`, `x86`, or `--emit staticlib` on Android.
 > Emulators running `x86_64` system images are **not** supported by this library.
+>
+> **Verified locally (Linux `aarch64` host ABI):** `blood check` (`ok`), `blood lint` (`0` findings), `libblood_jni.so` (`0x10000` / 64 KB `LOAD` alignment), CMake `libblood_jni_bridge.so` (`0x4000` / 16 KB `LOAD`, bare `DT_NEEDED: [libblood_jni.so]`), and live C ABI smoke test (`ver=1`, `fnv1a`, `upper`, `trap=9` → reset `0`). Android NDK cross-compile runs in CI; Gradle `.aar` and `realme GT 7` testing pending.
 
 > **Non-affiliation:** Independent community reference project. Not affiliated with or endorsed by the Blood team (`anomalyco/blood`), Google/Android, or Realme.
 
