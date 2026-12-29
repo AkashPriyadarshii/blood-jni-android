@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-shell-and-workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: bash -n scripts/build-arm64.sh
+
+      - name: Install and run actionlint
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- 1.7.7
+          ./actionlint .github/workflows/ci.yml
+
+  build-android-arm64:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Blood v0.0.26
+        uses: AkashPriyadarshii/setup-blood@v0.1.1
+        with:
+          version: "0.0.26"
+          cache: "true"
+
+      - name: Configure Android NDK
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_NDK_HOME:-}" && -d "${ANDROID_NDK_HOME}" ]]; then
+            echo "Using ANDROID_NDK_HOME=${ANDROID_NDK_HOME}"
+          elif [[ -n "${ANDROID_NDK_LATEST_HOME:-}" && -d "${ANDROID_NDK_LATEST_HOME}" ]]; then
+            echo "ANDROID_NDK_HOME=${ANDROID_NDK_LATEST_HOME}" >> "${GITHUB_ENV}"
+            echo "Using ANDROID_NDK_LATEST_HOME=${ANDROID_NDK_LATEST_HOME}"
+          else
+            echo "error: no preinstalled Android NDK found on runner" >&2
+            exit 1
+          fi
+
+      - name: Cross-compile libblood_jni.so (arm64-v8a, API 28+)
+        run: bash scripts/build-arm64.sh
+
+      - name: Upload arm64-v8a artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: blood-jni-${{ matrix.abi }}
+          path: |
+            android/lib/src/main/jniLibs/arm64-v8a/libblood_jni.so
+            dist/include/blood_jni.h
+          if-no-files-found: error

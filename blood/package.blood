@@ -1,0 +1,3 @@
+package blood_jni "0.1.0"
+
+module lib "src/lib.blood"

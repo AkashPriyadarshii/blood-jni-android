@@ -1,0 +1,75 @@
+// Blood v0.0.26 C-ABI library targeting android-arm64 (aarch64-unknown-linux-android28).
+// Build:
+//   blood build blood_jni --release --target android-arm64 --emit cdylib --emit-header blood_jni.h -o libblood_jni.so
+//
+// Invariants:
+// - Exported functions accept only C-ABI primitives and raw pointers paired with lengths.
+// - Null pointers or zero lengths return deterministic sentinel/identity values without dereferencing.
+// - No mutable local bindings are used; iteration uses pure recursion.
+
+@derive(Copy)
+pub struct BridgeResult {
+    pub value: i64,
+    pub status: i32,
+}
+
+const I64_MAX: i64 = 9223372036854775807;
+const I64_MIN: i64 = -9223372036854775807 - 1;
+const FNV1A_OFFSET_BASIS: u64 = 14695981039346656037;
+const FNV1A_PRIME: u64 = 1099511628211;
+const ASCII_UPPER_A: u8 = 65;
+const ASCII_UPPER_Z: u8 = 90;
+
+@export
+pub fn blood_jni_abi_version() -> i32 {
+    1
+}
+
+@export
+pub fn blood_jni_saturating_add_i64(a: i64, b: i64) -> i64 {
+    if b > 0 && a > I64_MAX - b {
+        I64_MAX
+    } else if b < 0 && a < I64_MIN - b {
+        I64_MIN
+    } else {
+        a + b
+    }
+}
+
+fn fnv1a_step(ptr: *const u8, len: usize, idx: usize, acc: u64) -> u64 {
+    if idx >= len {
+        acc
+    } else {
+        let byte = unsafe { *ptr.add(idx) };
+        let next = (acc ^ (byte as u64)).wrapping_mul(FNV1A_PRIME);
+        fnv1a_step(ptr, len, idx + 1, next)
+    }
+}
+
+@export
+pub fn blood_jni_fnv1a_64(ptr: *const u8, len: usize) -> u64 {
+    if ptr.is_null() || len == 0 {
+        FNV1A_OFFSET_BASIS
+    } else {
+        fnv1a_step(ptr, len, 0, FNV1A_OFFSET_BASIS)
+    }
+}
+
+fn ascii_upper_step(ptr: *const u8, len: usize, idx: usize, acc: usize) -> usize {
+    if idx >= len {
+        acc
+    } else {
+        let byte = unsafe { *ptr.add(idx) };
+        let inc: usize = if byte >= ASCII_UPPER_A && byte <= ASCII_UPPER_Z { 1 } else { 0 };
+        ascii_upper_step(ptr, len, idx + 1, acc + inc)
+    }
+}
+
+@export
+pub fn blood_jni_ascii_upper_count(ptr: *const u8, len: usize) -> usize {
+    if ptr.is_null() || len == 0 {
+        0
+    } else {
+        ascii_upper_step(ptr, len, 0, 0)
+    }
+}

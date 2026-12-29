@@ -1,0 +1,21 @@
+# Build outputs
+dist/
+build/
+.gradle/
+android/.gradle/
+android/build/
+android/lib/build/
+android/lib/.cxx/
+android/local.properties
+*.so
+*.aar
+*.o
+*.a
+blood_jni.h
+blood/target/
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
