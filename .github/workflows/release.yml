@@ -29,10 +29,22 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
-      - name: Setup Blood v0.0.26
+      - name: Read TESTED_BLOOD_VERSION
+        id: blood-ver
+        run: |
+          set -euo pipefail
+          if [ -f TESTED_BLOOD_VERSION ]; then
+            ver="$(tr -d '[:space:]' < TESTED_BLOOD_VERSION)"
+          else
+            ver="0.0.26"
+          fi
+          test -n "${ver}"
+          echo "version=${ver}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Blood compiler
         uses: AkashPriyadarshii/setup-blood@09ba19e4dc30781f131f4a7201eb8b51a6a42633 # v0.1.1
         with:
-          version: '0.0.26'
+          version: ${{ steps.blood-ver.outputs.version }}
           cache: 'true'
 
       - name: Configure Android NDK
