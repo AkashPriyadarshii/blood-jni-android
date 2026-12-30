@@ -4,11 +4,18 @@
 
 **Minimal Kotlin/Android JNI bridge packaging a [Blood](https://github.com/anomalyco/blood) `cdylib` (`libblood_jni.so`) as a Gradle Android library module (`.aar` layout).**
 
-[![CI](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml/badge.svg)](https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml) [![Awesome Blood Verified](https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-jni-android.svg)](https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-jni-android) [![Release](https://img.shields.io/github/v/release/AkashPriyadarshii/blood-jni-android?include_prereleases&style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![GitHub Downloads](https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square)](https://github.com/AkashPriyadarshii/blood-jni-android/releases) [![Stars](https://img.shields.io/github/stars/AkashPriyadarshii/blood-jni-android?style=flat-square&label=stars)](https://github.com/AkashPriyadarshii/blood-jni-android/stargazers)
-![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-8B0000?style=flat-square)
-![Android arm64-v8a](https://img.shields.io/badge/Android-arm64--v8a%20(API%2028%2B)-3DDC84?style=flat-square)
-![16 KB ELF](https://img.shields.io/badge/ELF%20LOAD-%E2%89%A5%2016%20KB-0969DA?style=flat-square)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+<p>
+  <a href="https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AkashPriyadarshii/blood-jni-android/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://awesome-blood.pages.dev/projects/AkashPriyadarshii/blood-jni-android"><img alt="Awesome Blood Verified" src="https://awesome-blood.pages.dev/badges/AkashPriyadarshii/blood-jni-android.svg" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-jni-android/releases"><img alt="Release" src="https://img.shields.io/github/v/release/AkashPriyadarshii/blood-jni-android?include_prereleases&style=flat-square" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-jni-android/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square" /></a>
+  <a href="https://github.com/AkashPriyadarshii/blood-jni-android/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/AkashPriyadarshii/blood-jni-android?style=flat-square&label=stars" /></a>
+  <br />
+  <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-8B0000?style=flat-square" />
+  <img alt="Android arm64-v8a" src="https://img.shields.io/badge/Android-arm64--v8a%20(API%2028%2B)-3DDC84?style=flat-square" />
+  <img alt="16 KB ELF" src="https://img.shields.io/badge/ELF%20LOAD-%E2%89%A5%2016%20KB-0969DA?style=flat-square" />
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
+</p>
 
 [Architecture](#architecture) · [Artifacts](#prebuilt-release-artifacts) · [Build](#building-locally) · [Benchmarks](#host-c-abi-benchmarks-linux-aarch64) · [Automation](#automation) · [Limits](#limits-and-non-goals) · [Ecosystem](#ecosystem)
 
