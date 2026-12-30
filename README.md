@@ -11,7 +11,7 @@
   <a href="https://github.com/AkashPriyadarshii/blood-jni-android/releases"><img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AkashPriyadarshii/blood-jni-android/total?style=flat-square" /></a>
   <a href="https://github.com/AkashPriyadarshii/blood-jni-android/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/AkashPriyadarshii/blood-jni-android?style=flat-square&label=stars" /></a>
   <br />
-  <img alt="Blood 0.0.26" src="https://img.shields.io/badge/Blood-0.0.26-8B0000?style=flat-square" />
+  <img alt="Blood 0.0.28" src="https://img.shields.io/badge/Blood-0.0.28-8B0000?style=flat-square" />
   <img alt="Android arm64-v8a" src="https://img.shields.io/badge/Android-arm64--v8a%20(API%2028%2B)-3DDC84?style=flat-square" />
   <img alt="16 KB ELF" src="https://img.shields.io/badge/ELF%20LOAD-%E2%89%A5%2016%20KB-0969DA?style=flat-square" />
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" /></a>
@@ -23,7 +23,7 @@
 
 > [!WARNING]
 > **Pre-alpha & platform constraint:** **`arm64-v8a` only (`aarch64-unknown-linux-android28`), `minSdk = 28`.**
-> Blood `v0.0.26` does **not** support `armeabi-v7a`, `x86_64`, `x86`, or `--emit staticlib` on Android.
+> Blood `v0.0.28` does **not** support `armeabi-v7a`, `x86_64`, `x86`, or `--emit staticlib` on Android.
 > Emulators running `x86_64` system images are **not** supported by this library.
 >
 > **Verified in CI & locally:** `ci.yml` builds both `libblood_jni.so` and `libblood_jni_bridge.so` on NDK `android-arm64` and passes the bare `DT_NEEDED: [libblood_jni.so]` and power-of-2 16 KB ELF `LOAD` alignment gates. Local Linux `aarch64` host ABI smoke test (`ver=1`, `fnv1a`, `upper`, `trap=9` → reset `0`) and host C-ABI benchmarks passed. Gradle `.aar` and `realme GT 7` testing pending.
@@ -47,14 +47,14 @@ Kotlin / Jetpack Compose app
 | Approach | Layer | Best for |
 |---|---|---|
 | **`blood-jni-android` (this repo)** | Drop-in `.aar` library bridge (`arm64-v8a`, API 28+) | Adding Blood-compiled core logic to an existing Kotlin/Compose app, following the prebuilt-`.aar` pattern popularized by `tdlib-android` |
-| **`pkg/jni` (Blood stdlib)** | Zero-C JNI bindings inside Blood `v0.0.26` | Pure-Blood Android libraries that want to avoid a C shim altogether |
+| **`pkg/jni` (Blood stdlib)** | Zero-C JNI bindings inside Blood `v0.0.28` | Pure-Blood Android libraries that want to avoid a C shim altogether |
 | **`blood-native`** | Full mobile UI app framework (Expo Fabric / Plasma) | Building entire mobile apps directly in Blood |
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `blood/package.blood` | Blood `v0.0.26` package manifest (`Package { name: "blood_jni" ffi: Ffi { symbols: ["blood_jni_*"] } }`) |
+| `blood/package.blood` | Blood `v0.0.28` package manifest (`Package { name: "blood_jni" ffi: Ffi { symbols: ["blood_jni_*"] } }`) |
 | `blood/src/lib.blood` | Iterative `@export("blood_jni_...")` C-ABI functions (`abi_version`, `saturating_add_i64`, `fnv1a_64`, `ascii_upper_count`) |
 | `android/jni/blood_jni_bridge.c` | Minimal C JNI shim checking `blood_last_trap_code()` and null/bounds guards |
 | `android/jni/CMakeLists.txt` | CMake build enforcing `arm64-v8a`, `IMPORTED_NO_SONAME` fallback, and `-Wl,-z,max-page-size=16384` |
@@ -71,7 +71,7 @@ Kotlin / Jetpack Compose app
 
 Every tagged `v*.*.*` release builds and attaches verified `arm64-v8a` binaries via [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
-- `libblood_jni.so` (Blood `v0.0.26` `android-arm64` `cdylib`, `>= 16 KB` ELF `LOAD` alignment)
+- `libblood_jni.so` (Blood `v0.0.28` `android-arm64` `cdylib`, `>= 16 KB` ELF `LOAD` alignment)
 - `libblood_jni_bridge.so` (NDK C JNI shim, bare `DT_NEEDED: [libblood_jni.so]`, `>= 16 KB` ELF `LOAD` alignment)
 - `blood_jni.h` (generated C header exposing `blood_last_trap_code()`)
 - `SHA256SUMS.txt`
@@ -80,7 +80,7 @@ Download from [GitHub Releases](https://github.com/AkashPriyadarshii/blood-jni-a
 
 ## Building locally
 
-Prerequisites: Blood `v0.0.26` in `PATH`, `readelf` (binutils), Android NDK (`ANDROID_NDK_HOME` set), and Android SDK/Gradle for the `.aar` step.
+Prerequisites: Blood `v0.0.28` in `PATH`, `readelf` (binutils), Android NDK (`ANDROID_NDK_HOME` set), and Android SDK/Gradle for the `.aar` step.
 
 ```bash
 # 1. Cross-compile Blood cdylib + generated C header for android-arm64
